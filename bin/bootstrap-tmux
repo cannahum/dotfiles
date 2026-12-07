@@ -2,6 +2,8 @@
 set -euo pipefail
 
 DOTFILES_DIR="${DOTFILES_DIR:-$HOME/dotfiles}"
+# shellcheck source=lib/stow.sh
+source "$DOTFILES_DIR/bin/lib/stow.sh"
 TMUX_DIR="$HOME/.config/tmux"
 ACTIVE_CONF="$TMUX_DIR/tmux.conf"
 OMARCHY_CONF="$TMUX_DIR/tmux.omarchy.conf"
@@ -13,21 +15,8 @@ source-file -q ~/.config/tmux/tmux.user.conf
 EOF
 )
 
-log() {
-  printf '%s\n' "$*"
-}
-
-have_cmd() {
-  command -v "$1" >/dev/null 2>&1
-}
-
 stow_tmux() {
-  if have_cmd stow; then
-    log "Stowing tmux from $DOTFILES_DIR"
-    (cd "$DOTFILES_DIR" && stow tmux)
-  else
-    log "GNU Stow not found — skipping"
-  fi
+  stow_package tmux
 }
 
 is_wrapper() {

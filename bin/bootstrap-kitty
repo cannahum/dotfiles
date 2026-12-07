@@ -2,22 +2,11 @@
 set -euo pipefail
 
 DOTFILES_DIR="${DOTFILES_DIR:-$HOME/dotfiles}"
-
-log() {
-  printf '%s\n' "$*"
-}
-
-have_cmd() {
-  command -v "$1" >/dev/null 2>&1
-}
+# shellcheck source=lib/stow.sh
+source "$DOTFILES_DIR/bin/lib/stow.sh"
 
 stow_kitty() {
-  if have_cmd stow; then
-    log "Stowing kitty from $DOTFILES_DIR"
-    (cd "$DOTFILES_DIR" && stow kitty)
-  else
-    log "GNU Stow not found — skipping"
-  fi
+  stow_package kitty
 }
 
 link_theme() {

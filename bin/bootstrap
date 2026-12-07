@@ -3,33 +3,48 @@ set -euo pipefail
 
 DOTFILES_DIR="${DOTFILES_DIR:-$HOME/dotfiles}"
 export DOTFILES_DIR
+# shellcheck source=lib/stow.sh
+source "$DOTFILES_DIR/bin/lib/stow.sh"
 
-declare -A MODULES=(
-  [tmux]="$DOTFILES_DIR/bin/bootstrap-tmux"
-  [herdr]="$DOTFILES_DIR/bin/bootstrap-herdr"
-  [kanata]="$DOTFILES_DIR/bin/bootstrap-kanata"
-  [hyprland]="$DOTFILES_DIR/bin/hypr/bootstrap-hyprland"
-  [omarchy-shell]="$DOTFILES_DIR/bin/bootstrap-omarchy-shell"
-  [kitty]="$DOTFILES_DIR/bin/bootstrap-kitty"
-  [nvim]="$DOTFILES_DIR/bin/bootstrap-nvim"
-  [zsh]="$DOTFILES_DIR/bin/bootstrap-zsh"
-)
+# Core runs on any machine (Mac included) when no modules are named.
+# Optional modules run only when named, or with --all. Order is top to bottom.
+CORE=(zsh nvim kitty herdr)
+OPTIONAL=(tmux kanata hyprland omarchy-shell rclone)
+MODULES=("${CORE[@]}" "${OPTIONAL[@]}")
 
-log() {
-  printf '%s\n' "$*"
+script_for() {
+  case $1 in
+    hyprland) echo "$DOTFILES_DIR/bin/hypr/bootstrap-hyprland" ;;
+    *) echo "$DOTFILES_DIR/bin/bootstrap-$1" ;;
+  esac
+}
+
+usage() {
+  cat <<EOF
+Usage: bin/bootstrap [--copy] [--all | module...]
+
+Links each module's files into \$HOME with GNU Stow, then runs its setup.
+
+  bin/bootstrap                 core modules only: ${CORE[*]}
+  bin/bootstrap kanata rclone   just the named modules
+  bin/bootstrap --all           core + optional
+  bin/bootstrap --list          show core and optional modules
+
+  --copy   No Stow on this machine: copy files instead of linking them.
+           Copies don't stay in sync with ~/dotfiles (rerun to refresh them).
+EOF
 }
 
 run_module() {
-  local name="$1"
-  local script="${MODULES[$name]:-}"
+  local name=$1 script
+  script=$(script_for "$name")
 
-  if [[ -z $script ]]; then
-    log "Unknown module: $name (known: ${!MODULES[*]})"
+  if [[ ! " ${MODULES[*]} " == *" $name "* ]]; then
+    log "Unknown module: $name (known: ${MODULES[*]})"
     return 1
   fi
-
   if [[ ! -x $script ]]; then
-    log "Skipping $name — not found or not executable: $script"
+    log "Missing or not executable: $script"
     return 1
   fi
 
@@ -38,14 +53,37 @@ run_module() {
 }
 
 main() {
-  local names=("$@")
-  ((${#names[@]})) || names=("${!MODULES[@]}")
+  local names=()
+  while (($#)); do
+    case $1 in
+      --copy) export DOTFILES_COPY=1 ;;
+      --all) names+=("${MODULES[@]}") ;;
+      --list)
+        log "core:     ${CORE[*]}"
+        log "optional: ${OPTIONAL[*]}"
+        return 0
+        ;;
+      -h | --help) usage; return 0 ;;
+      *) names+=("$1") ;;
+    esac
+    shift
+  done
+  ((${#names[@]})) || names=("${CORE[@]}")
 
+  # Fail before touching anything if there's no way to place the files.
+  require_link_mode || exit 1
+
+  local name
   for name in "${names[@]}"; do
     run_module "$name"
   done
 
-  log "bootstrap complete"
+  if [[ $(link_mode) == copy ]]; then
+    warn "Bootstrap finished in COPY MODE: \$HOME has copies, not links. Edits in ~/dotfiles"
+    warn "won't apply until you rerun bin/bootstrap --copy, and edits made in \$HOME won't reach git."
+  else
+    log "bootstrap complete"
+  fi
 }
 
 main "$@"

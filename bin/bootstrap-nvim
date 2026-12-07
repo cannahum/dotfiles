@@ -2,16 +2,10 @@
 set -euo pipefail
 
 DOTFILES_DIR="${DOTFILES_DIR:-$HOME/dotfiles}"
+# shellcheck source=lib/stow.sh
+source "$DOTFILES_DIR/bin/lib/stow.sh"
 NVIM_DIR="$HOME/.config/nvim"
 PACKAGE_DIR="$DOTFILES_DIR/nvim/.config/nvim"
-
-log() {
-  printf '%s\n' "$*"
-}
-
-have_cmd() {
-  command -v "$1" >/dev/null 2>&1
-}
 
 # A fresh Omarchy install ships ~/.config/nvim already populated (from the
 # omarchy-nvim package's /etc/skel copy) as real files, not symlinks — and
@@ -38,7 +32,7 @@ backup_live_files() {
       # us for real: a whole-tree fold on nvim turned this into a mass
       # rename of every tracked nvim config file). Skip anything that
       # already resolves to the package's own copy.
-      if [[ "$(readlink -f "$live")" == "$(readlink -f "$path")" ]]; then
+      if same_as_repo "$live" "$path"; then
         continue
       fi
 
@@ -51,29 +45,24 @@ backup_live_files() {
 }
 
 stow_nvim() {
-  if have_cmd stow; then
-    # link_omarchy_theme (below) points this one file at Omarchy's theme
-    # instead of our repo copy, which makes stow see it as "not owned by
-    # stow" on the next run and abort stowing the WHOLE package. Since
-    # link_omarchy_theme reruns after every stow_nvim anyway, it's safe to
-    # drop here first -- guarded by -L so a genuine live file (not yet a
-    # symlink) is left alone for backup_live_files to handle instead.
-    [[ -L "$NVIM_DIR/lua/plugins/theme.lua" ]] && rm -f "$NVIM_DIR/lua/plugins/theme.lua"
+  # link_omarchy_theme (below) points this one file at Omarchy's theme
+  # instead of our repo copy, which makes stow see it as "not owned by
+  # stow" on the next run and abort stowing the WHOLE package. Since
+  # link_omarchy_theme reruns after every stow_nvim anyway, it's safe to
+  # drop here first -- guarded by -L so a genuine live file (not yet a
+  # symlink) is left alone for backup_live_files to handle instead.
+  [[ -L "$NVIM_DIR/lua/plugins/theme.lua" ]] && rm -f "$NVIM_DIR/lua/plugins/theme.lua"
 
-    log "Stowing nvim from $DOTFILES_DIR"
-    # --no-folding: without it, stow collapses an entire uncontested subtree
-    # (here, all of ~/.config/nvim) into ONE directory symlink rather than
-    # linking file-by-file. link_omarchy_theme below needs to replace a
-    # single leaf (lua/plugins/theme.lua) with an unrelated symlink; through
-    # a folded ancestor that leaf's live path resolves straight into this
-    # repo, so ln -sfn there would edit the repo's own tracked file instead
-    # of the live tree (same hazard backup_live_files works around above,
-    # hit for real once already). Per-file symlinks make every leaf path
-    # independent, so replacing one never touches the others.
-    (cd "$DOTFILES_DIR" && stow --no-folding nvim)
-  else
-    log "GNU Stow not found — skipping"
-  fi
+  # --no-folding: without it, stow collapses an entire uncontested subtree
+  # (here, all of ~/.config/nvim) into ONE directory symlink rather than
+  # linking file-by-file. link_omarchy_theme below needs to replace a
+  # single leaf (lua/plugins/theme.lua) with an unrelated symlink; through
+  # a folded ancestor that leaf's live path resolves straight into this
+  # repo, so ln -sfn there would edit the repo's own tracked file instead
+  # of the live tree (same hazard backup_live_files works around above,
+  # hit for real once already). Per-file symlinks make every leaf path
+  # independent, so replacing one never touches the others.
+  stow_package nvim --no-folding
 }
 
 # Vanilla omarchy-nvim ships lua/plugins/theme.lua as a symlink straight

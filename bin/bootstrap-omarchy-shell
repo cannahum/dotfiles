@@ -2,6 +2,8 @@
 set -euo pipefail
 
 DOTFILES_DIR="${DOTFILES_DIR:-$HOME/dotfiles}"
+# shellcheck source=lib/stow.sh
+source "$DOTFILES_DIR/bin/lib/stow.sh"
 OMARCHY_DIR="$HOME/.config/omarchy"
 PACKAGE_DIR="$DOTFILES_DIR/omarchy-shell/.config/omarchy"
 
@@ -13,21 +15,13 @@ MANAGED_PATHS=(
   "shell.json"
 )
 
-log() {
-  printf '%s\n' "$*"
-}
-
-have_cmd() {
-  command -v "$1" >/dev/null 2>&1
-}
-
 backup_live_files() {
   mkdir -p "$OMARCHY_DIR/plugins"
 
   for rel in "${MANAGED_PATHS[@]}"; do
     local live="$OMARCHY_DIR/$rel"
 
-    if [[ -e "$live" && ! -L "$live" ]]; then
+    if [[ -e "$live" && ! -L "$live" ]] && ! same_as_repo "$live" "$PACKAGE_DIR/$rel"; then
       local backup="$live.bak.$(date +%s)"
       log "Backing up live $rel -> $(basename "$backup")"
       mv "$live" "$backup"
@@ -36,12 +30,7 @@ backup_live_files() {
 }
 
 stow_omarchy_shell() {
-  if have_cmd stow; then
-    log "Stowing omarchy-shell from $DOTFILES_DIR"
-    (cd "$DOTFILES_DIR" && stow omarchy-shell)
-  else
-    log "GNU Stow not found — skipping"
-  fi
+  stow_package omarchy-shell
 }
 
 reload_omarchy_shell() {

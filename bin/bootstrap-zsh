@@ -2,15 +2,9 @@
 set -euo pipefail
 
 DOTFILES_DIR="${DOTFILES_DIR:-$HOME/dotfiles}"
+# shellcheck source=lib/stow.sh
+source "$DOTFILES_DIR/bin/lib/stow.sh"
 PACKAGE_DIR="$DOTFILES_DIR/zsh"
-
-log() {
-  printf '%s\n' "$*"
-}
-
-have_cmd() {
-  command -v "$1" >/dev/null 2>&1
-}
 
 # Stow refuses to link any file in the package if even one of its target
 # paths is already a real file (not a symlink) -- e.g. starship.toml, which
@@ -28,7 +22,7 @@ backup_live_files() {
       # actually happen for nvim's package (mass-renamed every tracked nvim
       # config file). Skip anything that already resolves to the package's
       # own copy.
-      if [[ "$(readlink -f "$live")" == "$(readlink -f "$path")" ]]; then
+      if same_as_repo "$live" "$path"; then
         continue
       fi
 
@@ -41,12 +35,7 @@ backup_live_files() {
 }
 
 stow_zsh() {
-  if have_cmd stow; then
-    log "Stowing zsh from $DOTFILES_DIR"
-    (cd "$DOTFILES_DIR" && stow zsh)
-  else
-    log "GNU Stow not found — skipping"
-  fi
+  stow_package zsh
 }
 
 ensure_starship_installed() {
@@ -62,7 +51,7 @@ ensure_starship_installed() {
     log "Installing starship via pacman"
     sudo pacman -S --needed --noconfirm starship
   else
-    log "WARNING: starship not found and no supported package manager (brew/pacman) detected — install manually: https://starship.rs/guide/#step-1-install-starship"
+    warn "starship not found and no supported package manager (brew/pacman) detected — install manually: https://starship.rs/guide/#step-1-install-starship"
   fi
 }
 
@@ -81,12 +70,26 @@ install_theme_hook() {
   fi
 }
 
+check_1password() {
+  # .zshrc resolves zsh/.config/zsh/secrets.tpl with `op inject` at shell start.
+  # Without a working CLI the shell still starts, just without those secrets.
+  local hint="install the 1Password app + CLI, then in the app enable Settings -> Developer -> Integrate with 1Password CLI"
+  if ! have_cmd op; then
+    warn "1Password CLI (op) not found: shells will start without the secrets in secrets.tpl ($hint)"
+  elif ! $(have_cmd timeout && echo timeout 60) op vault get Dotfiles >/dev/null 2>&1; then
+    warn "1Password CLI can't reach the 'Dotfiles' vault: shells will start without the secrets in secrets.tpl ($hint, and unlock the app)"
+  else
+    log "1Password CLI can read the Dotfiles vault"
+  fi
+}
+
 main() {
   backup_live_files
   stow_zsh
   ensure_starship_installed
   install_theme_hook
   sync_starship_theme
+  check_1password
   log "zsh bootstrap complete (tree-sitter-cli and other tool installs are handled by .zshrc itself on next shell start)"
 }
 

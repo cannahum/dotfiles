@@ -2,25 +2,14 @@
 set -euo pipefail
 
 DOTFILES_DIR="${DOTFILES_DIR:-$HOME/dotfiles}"
+# shellcheck source=lib/stow.sh
+source "$DOTFILES_DIR/bin/lib/stow.sh"
 UDEV_RULE_FILE="/etc/udev/rules.d/99-kanata-uinput.rules"
 UDEV_RULE_CONTENT='KERNEL=="uinput", MODE="0660", GROUP="uinput", OPTIONS+="static_node=uinput"'
 SERVICE="kanata.service"
 
-log() {
-  printf '%s\n' "$*"
-}
-
-have_cmd() {
-  command -v "$1" >/dev/null 2>&1
-}
-
 stow_kanata() {
-  if have_cmd stow; then
-    log "Stowing kanata from $DOTFILES_DIR"
-    (cd "$DOTFILES_DIR" && stow kanata)
-  else
-    log "GNU Stow not found — skipping"
-  fi
+  stow_package kanata
 }
 
 ensure_uinput_group() {
