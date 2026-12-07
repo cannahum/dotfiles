@@ -1,12 +1,19 @@
 {
+  "version": 1,
+  "idle": {
+    "screensaver": 150,
+    "lock": 300
+  },
   "bar": {
+    "position": "top",
+    "background": "none",
     "layout": {
-      "center": [
+      "left": [
         {
-          "format": "dddd HH:mm",
-          "formatAlt": "d MMMM 'W'ww yyyy",
-          "id": "omarchy.clock",
-          "verticalFormat": "HH\n—\nmm"
+          "id": "omarchy.menu"
+        },
+        {
+          "id": "omarchy.workspaces"
         }
       ],
       "centerBegin": [
@@ -14,8 +21,17 @@
           "id": "omarchy.indicators"
         }
       ],
+      "center": [
+        {
+          "id": "omarchy.clock",
+          "format": "dddd HH:mm",
+          "formatAlt": "d MMMM 'W'ww yyyy",
+          "verticalFormat": "HH\n—\nmm"
+        }
+      ],
       "centerEnd": [
         {
+          "id": "omarchy.elsewhen",
           "cities": [
             {
               "name": "New York",
@@ -37,8 +53,7 @@
               "name": "Los Angeles",
               "zone": "America/Los_Angeles"
             }
-          ],
-          "id": "omarchy.elsewhen"
+          ]
         },
         {
           "id": "omarchy.weather"
@@ -47,17 +62,12 @@
           "id": "omarchy.system-update"
         }
       ],
-      "left": [
-        {
-          "id": "omarchy.menu"
-        },
-        {
-          "id": "omarchy.workspaces"
-        }
-      ],
       "right": [
         {
           "id": "omarchy.tray"
+        },
+        {
+          "id": "omarchy.camera"
         },
         {
           "id": "omarchy.keyboard-layout"
@@ -69,13 +79,13 @@
           "id": "omarchy.bluetooth"
         },
         {
-          "id": "omarchy.network"
-        },
-        {
           "id": "omarchy.mv7plus"
         },
         {
           "id": "omarchy.audio"
+        },
+        {
+          "id": "omarchy.network"
         },
         {
           "id": "omarchy.monitor"
@@ -83,19 +93,22 @@
         {
           "id": "omarchy.power"
         }
-      ],
-      "tray": []
-    },
-    "position": "top",
-    "transparent": false
+      ]
+    }
   },
   "dock": {
-    "visibility": "hidden"
+    "position": "bottom",
+    "background": "auto",
+    "pinned": [
+      "folio",
+      "omarchy-browser",
+      "omarchy-terminal",
+      "omarchy-agent",
+      "omacalc",
+      "omawrite",
+      "cliamp",
+      "Game Vibes"
+    ]
   },
-  "idle": {
-    "lock": 300,
-    "screensaver": 150
-  },
-  "plugins": [],
-  "version": 1
+  "plugins": []
 }
