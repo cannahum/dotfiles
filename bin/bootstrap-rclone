@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+DOTFILES_DIR="${DOTFILES_DIR:-$HOME/dotfiles}"
+# shellcheck source=lib/stow.sh
+source "$DOTFILES_DIR/bin/lib/stow.sh"
+
+CONF="$HOME/.config/rclone/rclone.conf"
+REMOTE="Google Drive"
+
+stow_rclone() {
+  # Only the systemd unit is linked; README.md stays in the repo. rclone.conf is
+  # a real, local-only file (it holds the login token, and rclone rewrites it
+  # whenever it refreshes that token).
+  stow_package rclone --no-folding --ignore='README\.md'
+}
+
+restore_conf() {
+  # The config (with the Google login token) lives in 1Password as the
+  # "rclone.conf" document in the Dotfiles vault, never in git.
+  if [[ -f $CONF ]]; then
+    log "rclone.conf already present"
+    return 0
+  fi
+  if ! have_cmd op; then
+    warn "1Password CLI (op) not found: can't restore rclone.conf; install it, or log in again with 'rclone config'"
+    return 0
+  fi
+  log "Restoring rclone.conf from 1Password"
+  mkdir -p "$(dirname "$CONF")"
+  if op document get rclone.conf --vault Dotfiles --out-file "$CONF" >/dev/null; then
+    chmod 600 "$CONF"
+  else
+    rm -f "$CONF"
+    warn "Couldn't fetch rclone.conf from 1Password (is the app unlocked, with CLI integration on?); rerun, or use 'rclone config'"
+  fi
+}
+
+enable_mount() {
+  if ! have_cmd systemctl; then
+    log "No systemd here: skipping the Google Drive mount service"
+    return 0
+  fi
+  if ! have_cmd rclone; then
+    warn "rclone not installed: Google Drive mount not enabled"
+    return 0
+  fi
+  if ! rclone listremotes 2>/dev/null | grep -qxF "$REMOTE:"; then
+    warn "No '$REMOTE' remote in rclone.conf: Google Drive mount not enabled"
+    return 0
+  fi
+
+  local unit
+  unit=$(systemd-escape --template=rclone@.service "$REMOTE")
+  systemctl --user daemon-reload
+  systemctl --user enable --now "$unit"
+  log "$unit enabled; Drive mounts at ~/GoogleDrive"
+}
+
+main() {
+  stow_rclone
+  restore_conf
+  enable_mount
+  log "rclone bootstrap complete"
+}
+
+main "$@"
