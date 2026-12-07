@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+DOTFILES_DIR="${DOTFILES_DIR:-$HOME/dotfiles}"
+# shellcheck source=lib/stow.sh
+source "$DOTFILES_DIR/bin/lib/stow.sh"
+
+LIVE="$HOME/.config/mise/config.toml"
+REPO="$DOTFILES_DIR/mise/.config/mise/config.toml"
+
+# Global toolchain defaults (go, java, node, python, ...). mise writes through
+# the symlink on `mise use -g`, so the repo copy stays current.
+backup_live_config() {
+  if [[ -e $LIVE && ! -L $LIVE ]] && ! same_as_repo "$LIVE" "$REPO"; then
+    local backup="$LIVE.bak.$(date +%s)"
+    mv "$LIVE" "$backup"
+    log "Backed up existing config.toml -> $(basename "$backup")"
+  elif [[ -e $LIVE && ! -L $LIVE ]]; then
+    rm "$LIVE" # identical to the repo copy; replace it with the link
+  fi
+}
+
+install_tools() {
+  if have_cmd mise; then
+    log "Installing global tools (mise install)"
+    (cd "$HOME" && mise install)
+  else
+    warn "mise not found: config linked, but tools not installed (https://mise.jdx.dev/getting-started.html)"
+  fi
+}
+
+main() {
+  backup_live_config
+  stow_package mise --no-folding
+  install_tools
+  log "mise bootstrap complete"
+}
+
+main "$@"

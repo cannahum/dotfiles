@@ -8,7 +8,7 @@ mirroring `$HOME`.
 
 ```sh
 git clone git@github.com:cannahum/dotfiles.git ~/dotfiles
-~/dotfiles/bin/bootstrap                # core: zsh nvim kitty herdr (any machine, Mac included)
+~/dotfiles/bin/bootstrap                # core: zsh mise nvim kitty herdr (any machine, Mac included)
 ~/dotfiles/bin/bootstrap kanata rclone  # add optional modules by name
 ~/dotfiles/bin/bootstrap --all          # core + all optional
 ~/dotfiles/bin/bootstrap --list         # see which is which

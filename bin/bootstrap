@@ -8,7 +8,7 @@ source "$DOTFILES_DIR/bin/lib/stow.sh"
 
 # Core runs on any machine (Mac included) when no modules are named.
 # Optional modules run only when named, or with --all. Order is top to bottom.
-CORE=(zsh nvim kitty herdr)
+CORE=(zsh mise nvim kitty herdr)
 OPTIONAL=(tmux kanata hyprland omarchy-shell rclone)
 MODULES=("${CORE[@]}" "${OPTIONAL[@]}")
 

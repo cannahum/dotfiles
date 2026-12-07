@@ -1,0 +1,17 @@
+[tools]
+go = "1.26"
+java = "temurin-21"
+ruby = "3.3"
+node = "22"
+python = "3.12"
+dotnet = "latest"
+air = "latest"
+deno = "latest"
+aws-cli = { version = "latest", symlink_bins = "true" }
+
+[settings]
+
+[settings.ruby]
+compile = false
+
+[settings.upgrade]
