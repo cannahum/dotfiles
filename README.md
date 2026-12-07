@@ -1,26 +1,74 @@
 # Jon's environment files
 
-Use GNU Stow
+Configs for an Omarchy (Arch + Hyprland) laptop, with parts that also work on macOS.
+Each top-level directory is a [GNU Stow](https://www.gnu.org/software/stow/) package
+mirroring `$HOME`.
 
+## Set up a machine
+
+```sh
+git clone git@github.com:cannahum/dotfiles.git ~/dotfiles
+~/dotfiles/bin/bootstrap                # core: zsh nvim kitty herdr (any machine, Mac included)
+~/dotfiles/bin/bootstrap kanata rclone  # add optional modules by name
+~/dotfiles/bin/bootstrap --all          # core + all optional
+~/dotfiles/bin/bootstrap --list         # see which is which
 ```
-stow nvim
-stow wezterm
-```
 
-## Note: Stow is not able to stow nvim or other packages that have shared `.config` directories on Mac machines.
+Optional modules: `tmux kanata hyprland omarchy-shell rclone` (the last four are
+Linux/Omarchy only). Each module links its package into `$HOME` and then does its
+own setup (backing up any conflicting files first, installing hooks, enabling
+services). They're safe to rerun.
 
-### Some videos and resources that helped:
+### Prerequisites
 
-- [Stow for Dotfiles](https://www.youtube.com/watch?v=y6XCebnB9gs)
-- [Josean's Dotfiles](https://github.com/josean-dev/dev-environment-files/tree/main)
-- [LazyGit](https://www.youtube.com/watch?v=hwC4JduRHyg)
+- **GNU Stow.** `sudo pacman -S stow` / `brew install stow` / `sudo apt install stow`.
+  Bootstrap stops with these instructions if it's missing.
+- **1Password app + CLI**, with *Settings → Developer → Integrate with 1Password CLI*
+  turned on. `.zshrc` loads API keys from the `Dotfiles` vault (references in
+  `zsh/.config/zsh/secrets.tpl`), aerc reads the iCloud mail password from it, and
+  the `rclone` module restores the Google Drive login (`rclone.conf` document) from it.
+  Without it, shells still start, just without those secrets.
 
-### More from [Josean](https://www.josean.com/)
+### No Stow?
 
-He explains how to set up Homebrew, Tmux, etc...
+`bin/bootstrap --copy` copies the files instead of linking them, with warnings.
+Copies don't stay in sync: rerun it after pulling, and anything you edit in `$HOME`
+has to be copied back into the repo by hand.
 
-- [Wezterm](https://www.josean.com/posts/how-to-setup-wezterm-terminal)
-- [Alacritty](https://www.josean.com/posts/how-to-setup-alacritty-terminal)
-- [CLI tools](https://www.josean.com/posts/7-amazing-cli-tools)
-- [NeoVim](https://www.josean.com/posts/how-to-setup-neovim-2024)
-- [NeoVim for Go](https://github.com/ray-x/go.nvim)
+## Packages without a bootstrap module
+
+Stow these by hand if you want them: `stow aerc gitconfig pipewire` (from `~/dotfiles`).
+
+- `aerc`: also run `chmod 600 ~/dotfiles/aerc/.config/aerc/accounts.conf`;
+  aerc refuses to start otherwise, and git doesn't keep that permission.
+- `gitconfig`: add `[include] path = ~/.gitconfig_aliases` and
+  `path = ~/.gitconfig_pull` to `~/.gitconfig`.
+- `pipewire`: run `~/.config/pipewire/pipewire.conf.d/pw-profile default` once.
+
+## Local-only files
+
+`~/.zshrc_local` is sourced near the end of `.zshrc` (after the 1Password secrets,
+so it can override them), for machine-specific settings that don't belong in git.
+
+## Maintaining
+
+### Add a secret (env var)
+
+1. In 1Password, create an item in the `Dotfiles` vault: put the secret in the
+   `credential` field and the variable name in `username` (that's the convention).
+2. Add a line to `zsh/.config/zsh/secrets.tpl`:
+   `export MY_VAR='{{ op://Dotfiles/<item title>/credential }}'`
+3. `reload-zsh`. Only references go in git, never values.
+
+### Add a bootstrap module
+
+1. Create `bin/bootstrap-<name>` (copy `bin/bootstrap-kitty`, the simplest one).
+   Source `bin/lib/stow.sh` and call `stow_package <name>` to place the files;
+   don't call `stow` directly.
+2. Add `<name>` to `CORE` or `OPTIONAL` in `bin/bootstrap`.
+
+### How linking works
+
+`bin/lib/stow.sh` is the only place that runs Stow (or copies, with `--copy`).
+It applies the repo-root `.stow-local-ignore` to every package, which Stow
+wouldn't do by itself (it only reads that file from inside a package directory).
