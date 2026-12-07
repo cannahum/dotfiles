@@ -118,6 +118,9 @@ else
 fi
 case ":$PATH:" in *":$PNPM_HOME:"*) ;; *) export PATH="$PNPM_HOME:$PATH" ;; esac
 
+### --- Rust (rustup) ---
+[[ -d "$HOME/.cargo/bin" ]] && export PATH="$HOME/.cargo/bin:$PATH"
+
 ### --- mise (runtime manager) ---
 if command -v mise >/dev/null; then
   eval "$(mise activate zsh)"
@@ -141,6 +144,28 @@ alias edit-zsh="nvim ~/.zshrc"
 
 if command -v hyprlock >/dev/null; then
   alias suspend='hyprlock > /dev/null 2>&1 & systemctl suspend'
+fi
+
+if command -v expressvpnctl >/dev/null; then
+  alias exs='expressvpnctl status'
+  alias exc='expressvpnctl connect'
+  alias exd='expressvpnctl disconnect'
+fi
+
+# Captive-portal check: prints the login page's Location header, if any
+alias sbxconnect='curl -sI http://connectivitycheck.gstatic.com/generate_204 | grep -i location'
+
+### --- Secrets from 1Password (one `op inject` call; refs in ~/.config/zsh/secrets.tpl) ---
+# Needs the 1Password app's CLI integration. If it's locked, missing or times out,
+# the shell starts anyway without the secrets; `reload-zsh` retries.
+if command -v op &>/dev/null && [[ -r "$HOME/.config/zsh/secrets.tpl" ]]; then
+  _op_timeout=(); command -v timeout &>/dev/null && _op_timeout=(timeout 30)  # macOS has no timeout
+  if _op_secrets="$("${_op_timeout[@]}" op inject --in-file "$HOME/.config/zsh/secrets.tpl" 2>/dev/null)"; then
+    eval "$_op_secrets"
+  else
+    print -u2 "zshrc: 1Password secrets not loaded (app locked or unavailable); run reload-zsh to retry"
+  fi
+  unset _op_secrets _op_timeout
 fi
 
 ### --- Local overrides (keep this last-ish, but before syntax-highlighting) ---
