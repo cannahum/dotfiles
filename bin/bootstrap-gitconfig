@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=lib/stow.sh
+source "$DOTFILES_DIR/bin/lib/stow.sh"
+
+# Only the universal snippets live in the repo. The real ~/.gitconfig stays local
+# (identity, credential helpers, work-only settings) and pulls them in via include.
+INCLUDES=(~/.gitconfig_aliases ~/.gitconfig_pull ~/.gitconfig_init)
+
+add_includes() {
+  local inc existing
+  existing=$(git config --global --get-all include.path 2>/dev/null || true)
+  for inc in "${INCLUDES[@]}"; do
+    # git expands a leading ~ itself, so store the portable "~/..." form.
+    local entry="~/${inc#"$HOME"/}"
+    if grep -qxF "$entry" <<<"$existing"; then
+      log "include already set: $entry"
+    else
+      git config --global --add include.path "$entry"
+      log "added include: $entry"
+    fi
+  done
+}
+
+# Closing note: the shared snippets only apply through the machine-local global
+# config, so say where that is and what it still needs.
+next_steps() {
+  local file missing=()
+  file=$(git config --global --list --show-origin --name-only 2>/dev/null | awk -F'\t' '$2=="include.path"{sub(/^file:/,"",$1); print $1; exit}')
+  local k
+  for k in user.name user.email; do
+    [[ -n $(git config --global --get "$k" 2>/dev/null || true) ]] || missing+=("$k")
+  done
+
+  log ""
+  log "Git: aliases/pull/init settings are now active via ${file:-your global git config}."
+  log "That file is machine-local and not in the repo; everything else is yours to set there."
+  if ((${#missing[@]})); then
+    warn "gitconfig: still needed here: ${missing[*]}"
+    warn "  git config --global user.name \"Your Name\""
+    warn "  git config --global user.email \"you@example.com\""
+  fi
+}
+
+main() {
+  check_deps gitconfig git
+  have_cmd git || return 0
+  stow_package gitconfig
+  add_includes
+  next_steps
+  log "gitconfig bootstrap complete"
+}
+
+main "$@"

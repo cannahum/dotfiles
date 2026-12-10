@@ -8,7 +8,7 @@ mirroring `$HOME`.
 
 ```sh
 git clone git@github.com:cannahum/dotfiles.git ~/dotfiles
-~/dotfiles/bin/bootstrap                # core: zsh mise nvim kitty herdr (any machine, Mac included)
+~/dotfiles/bin/bootstrap                # core: zsh mise nvim kitty herdr gitconfig (any machine, Mac included)
 ~/dotfiles/bin/bootstrap kanata rclone  # add optional modules by name
 ~/dotfiles/bin/bootstrap --all          # core + all optional
 ~/dotfiles/bin/bootstrap --list         # see which is which
@@ -48,14 +48,22 @@ services). They're safe to rerun.
 Copies don't stay in sync: rerun it after pulling, and anything you edit in `$HOME`
 has to be copied back into the repo by hand.
 
+## Git
+
+`bin/bootstrap gitconfig` (part of core) stows only the three universal snippets
+(`.gitconfig_aliases`, `.gitconfig_pull`, `.gitconfig_init`) and adds an `include.path`
+for each to your global git config, skipping any already there, so it's safe to rerun.
+Your real `~/.gitconfig` is never stowed: identity (`user.name`, `user.email`),
+credential helpers and work-only settings stay local to each machine. The module
+prints a closing note with where the includes went and warns if the identity isn't set;
+until you set `user.name` and `user.email` there, commits on that machine won't be attributed to you.
+
 ## Packages without a bootstrap module
 
-Stow these by hand if you want them: `stow aerc gitconfig pipewire` (from `~/dotfiles`).
+Stow these by hand if you want them: `stow aerc pipewire` (from `~/dotfiles`).
 
 - `aerc`: also run `chmod 600 ~/dotfiles/aerc/.config/aerc/accounts.conf`;
   aerc refuses to start otherwise, and git doesn't keep that permission.
-- `gitconfig`: add `[include] path = ~/.gitconfig_aliases` and
-  `path = ~/.gitconfig_pull` and `path = ~/.gitconfig_init` to `~/.gitconfig`.
 - `pipewire`: run `~/.config/pipewire/pipewire.conf.d/pw-profile default` once.
 
 ## Workspaces across monitors (Omarchy 4.5+)
