@@ -8,6 +8,8 @@ dotnet = "latest"
 air = "latest"
 deno = "latest"
 aws-cli = { version = "latest", symlink_bins = "true" }
+herdr = "latest"
+claude = "latest"
 
 [settings]
 
