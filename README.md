@@ -60,6 +60,36 @@ Stow these by hand if you want them: `stow aerc gitconfig pipewire` (from `~/dot
   `path = ~/.gitconfig_pull` and `path = ~/.gitconfig_init` to `~/.gitconfig`.
 - `pipewire`: run `~/.config/pipewire/pipewire.conf.d/pw-profile default` once.
 
+## Workspaces across monitors (Omarchy 4.5+)
+
+Omarchy gives each monitor its own block of ten workspaces (the laptop panel owns
+1-10, the next monitor 11-20, and the bar relabels each block 1-10). There is no
+toggle for the old global numbering. `hyprland/.config/hypr/bindings.lua` layers a
+small override on top: `Super+1/4/5` go to the **external** monitor's slot and
+`Super+2/3` to the **laptop** panel's slot (also `Super+Shift+N` to move a window
+and `Super+Shift+Alt+N` to move it silently). The monitor is chosen when the key
+is pressed (first non-internal output), so any dock works; with no external
+monitor all five keys use the laptop. `Super+6..0` stay Omarchy's defaults. To
+get stock behaviour back on a key, change the `for slot = 1, 5` range.
+
+It uses only public Omarchy API (`o.rebind`, `o.workspaces.focus`,
+`o.workspaces.workspace_id`), so after an Omarchy update, if the keys misbehave,
+re-read `/usr/share/omarchy/default/hypr/monitor-workspaces.lua`.
+
+**Known issue (upstream, not fixable here).** When the external monitor is
+unplugged, Omarchy's `reconcile()` moves its workspaces into the laptop's block,
+keeping each slot number when it is free and otherwise taking the next free one.
+So with the laptop already using slot 1, the external's 1, 4, 5 can land on
+4, 5, 6 (or 3). Replugging does not always put them back. This is Omarchy's
+behaviour, not these bindings; overriding `reconcile()` would fight Omarchy on
+every monitor change. It looks like
+[omacom/omarchy#16328](https://github.com/omacom/omarchy/issues/16328)
+(workspaces renumber to the next free slots after a monitor dropout instead of
+returning to their original ones); related:
+[#19564](https://github.com/omacom/omarchy/issues/19564),
+[#17759](https://github.com/omacom/omarchy/issues/17759),
+[#18719](https://github.com/omacom/omarchy/issues/18719).
+
 ## Local-only files
 
 `~/.zshrc_local` is sourced near the end of `.zshrc` (after the 1Password secrets,
