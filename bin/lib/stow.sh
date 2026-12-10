@@ -57,18 +57,19 @@ stow_package() {
     esac
   done
 
-  local ignores=()
-  mapfile -t ignores < <(_ignore_patterns "${extra[@]}")
+  # No mapfile and no bare "${empty[@]}" under set -u: macOS ships bash 3.2.
+  local ignores=() line
+  while IFS= read -r line; do ignores+=("$line"); done < <(_ignore_patterns ${extra[@]+"${extra[@]}"})
 
   require_link_mode || return 1
 
   if [[ $(link_mode) == stow ]]; then
     local args=() r
-    for r in "${ignores[@]}"; do args+=("--ignore=$r"); done
+    for r in ${ignores[@]+"${ignores[@]}"}; do args+=("--ignore=$r"); done
     log "Stowing $pkg"
-    stow -d "$DOTFILES_DIR" -t "$HOME" "${opts[@]}" "${args[@]}" "$pkg"
+    stow -d "$DOTFILES_DIR" -t "$HOME" ${opts[@]+"${opts[@]}"} ${args[@]+"${args[@]}"} "$pkg"
   else
-    _copy_package "$pkg" "${ignores[@]}"
+    _copy_package "$pkg" ${ignores[@]+"${ignores[@]}"}
   fi
 }
 
