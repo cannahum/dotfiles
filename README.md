@@ -57,7 +57,7 @@ Stow these by hand if you want them: `stow aerc gitconfig pipewire` (from `~/dot
 - `aerc`: also run `chmod 600 ~/dotfiles/aerc/.config/aerc/accounts.conf`;
   aerc refuses to start otherwise, and git doesn't keep that permission.
 - `gitconfig`: add `[include] path = ~/.gitconfig_aliases` and
-  `path = ~/.gitconfig_pull` to `~/.gitconfig`.
+  `path = ~/.gitconfig_pull` and `path = ~/.gitconfig_init` to `~/.gitconfig`.
 - `pipewire`: run `~/.config/pipewire/pipewire.conf.d/pw-profile default` once.
 
 ## Local-only files
