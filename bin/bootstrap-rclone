@@ -58,6 +58,7 @@ enable_mount() {
 }
 
 main() {
+  check_deps rclone rclone op
   stow_rclone
   restore_conf
   enable_mount

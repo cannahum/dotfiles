@@ -33,6 +33,7 @@ reload_kitty() {
 }
 
 main() {
+  check_deps kitty kitty
   stow_kitty
   link_theme
   reload_kitty

@@ -60,6 +60,7 @@ reload_tmux() {
 }
 
 main() {
+  check_deps tmux tmux
   stow_tmux
   capture_omarchy
   write_wrapper

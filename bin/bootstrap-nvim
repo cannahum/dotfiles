@@ -104,6 +104,7 @@ sync_plugins() {
 }
 
 main() {
+  check_deps nvim nvim git
   backup_live_files
   stow_nvim
   link_omarchy_theme

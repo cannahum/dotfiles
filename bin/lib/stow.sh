@@ -10,6 +10,16 @@ log() { printf '%s\n' "$*"; }
 warn() { printf 'WARNING: %s\n' "$*" >&2; }
 have_cmd() { command -v "$1" >/dev/null 2>&1; }
 
+# check_deps <module> <cmd>...: warn (never fail) about commands the module
+# expects on PATH, so a missing tool is called out up front, in one line.
+check_deps() {
+  local module=$1 c missing=()
+  shift
+  for c in "$@"; do have_cmd "$c" || missing+=("$c"); done
+  ((${#missing[@]})) && warn "$module: missing ${missing[*]}"
+  return 0
+}
+
 # Stow only reads .stow-local-ignore from inside a package directory, so the
 # repo-root one was never applied. Feed its patterns (plus any per-call extras)
 # to stow as --ignore, and to copy mode, so both honour the same list.

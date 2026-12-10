@@ -84,6 +84,7 @@ check_1password() {
 }
 
 main() {
+  check_deps zsh fzf eza bat zoxide fd op
   backup_live_files
   stow_zsh
   ensure_starship_installed

@@ -30,6 +30,7 @@ install_tools() {
 }
 
 main() {
+  check_deps mise mise
   backup_live_config
   stow_package mise --no-folding
   install_tools

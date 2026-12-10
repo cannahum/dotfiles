@@ -32,6 +32,7 @@ reload_herdr() {
 }
 
 main() {
+  check_deps herdr herdr
   stow_herdr
   reload_herdr
   log "herdr bootstrap complete"
