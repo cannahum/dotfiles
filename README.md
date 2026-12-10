@@ -24,9 +24,18 @@ services). They're safe to rerun.
 - **bash 4.4 or newer**, on every machine. The bootstrap scripts need it. Linux has
   it already; **macOS ships bash 3.2**, so install a newer one (`brew install bash`)
   and make sure it comes first on `PATH` (`bash --version` should say 4.4+ or 5.x).
-- **Homebrew, on macOS.** Install it first (https://brew.sh), then
-  `brew install bash stow mise neovim starship git gh` and
-  `brew install --cask kitty 1password 1password-cli`.
+- **Homebrew, on macOS.** First-time setup, in a Terminal:
+
+  ```sh
+  /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+  eval "$(/opt/homebrew/bin/brew shellenv)"   # brew on PATH for this terminal (Intel Mac: /usr/local/bin/brew)
+  brew install bash stow mise neovim starship git gh
+  brew install --cask kitty 1password 1password-cli
+  hash -r && bash --version                   # must say 4.4+ (5.x); if not, brew's bin isn't first on PATH
+  ```
+
+  Run `bin/bootstrap` from that same terminal, so it picks up Homebrew's bash.
+  (`.zshrc` adds Homebrew to `PATH` itself in new shells once zsh is set up.)
 - **GNU Stow.** `sudo pacman -S stow` / `brew install stow` / `sudo apt install stow`.
   Bootstrap stops with these instructions if it's missing.
 - **1Password app + CLI**, with *Settings → Developer → Integrate with 1Password CLI*
