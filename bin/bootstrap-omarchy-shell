@@ -21,10 +21,14 @@ backup_live_files() {
   for rel in "${MANAGED_PATHS[@]}"; do
     local live="$OMARCHY_DIR/$rel"
 
-    if [[ -e "$live" && ! -L "$live" ]] && ! same_as_repo "$live" "$PACKAGE_DIR/$rel"; then
+    [[ -e $live && ! -L $live ]] || continue
+
+    if ! same_as_repo "$live" "$PACKAGE_DIR/$rel"; then
       local backup="$live.bak.$(date +%s)"
       log "Backing up live $rel -> $(basename "$backup")"
       mv "$live" "$backup"
+    else
+      rm "$live" # identical to the repo copy; replace it with the link
     fi
   done
 }
